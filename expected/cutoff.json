@@ -1,0 +1,23 @@
+{
+ "pr_reviews": {
+  "time_field": "submitted_at",
+  "raw_rows": 541831,
+  "excluded_late": 19446,
+  "missing": 0,
+  "derived_rows": 522385
+ },
+ "pr_comments": {
+  "time_field": "created_at",
+  "raw_rows": 676098,
+  "excluded_late": 20437,
+  "missing": 0,
+  "derived_rows": 655661
+ },
+ "pr_review_comments": {
+  "time_field": "created_at",
+  "raw_rows": 291248,
+  "excluded_late": 3770,
+  "missing": 0,
+  "derived_rows": 286731
+ }
+}

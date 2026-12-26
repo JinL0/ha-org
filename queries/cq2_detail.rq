@@ -1,0 +1,9 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?org ?human ?n ?total ((?n / ?total) AS ?share) WHERE {
+  { SELECT DISTINCT ?org ?human (COUNT(?pr) AS ?n) WHERE { ?pr haorg:belongsToOrg ?org ; haorg:delegatedBy ?human } GROUP BY ?org ?human }
+  { SELECT DISTINCT ?org (COUNT(?pr2) AS ?total) WHERE { ?pr2 haorg:belongsToOrg ?org ; haorg:delegatedBy ?h2 } GROUP BY ?org }
+  FILTER(?n * 2 > ?total)
+} ORDER BY DESC(?share) ?org

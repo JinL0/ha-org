@@ -1,0 +1,9 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?outcome (COUNT(DISTINCT ?pr) AS ?nPRWithHumanFeedback) WHERE {
+  ?f haorg:feedbackBy ?h ; haorg:feedbackOn ?pr ; haorg:hasTimestamp ?tf . ?h rdf:type ?t .
+  ?pr haorg:hasIntegrationOutcome ?outcome . ?dec haorg:decidesOn ?pr ; haorg:hasTimestamp ?td .
+  FILTER(?t = haorg:HumanActor && ?outcome IN (haorg:MERGED, haorg:CLOSED_UNMERGED) && ?tf <= ?td)
+} GROUP BY ?outcome ORDER BY ?outcome

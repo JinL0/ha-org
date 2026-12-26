@@ -1,0 +1,11 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT DISTINCT ?pr WHERE {
+  { SELECT DISTINCT ?pr ?dg WHERE { ?pr haorg:hasIntegrationOutcome haorg:MERGED ; haorg:delegatedBy ?dg . } }
+  { SELECT DISTINCT ?pr ?dg WHERE { ?r haorg:reviewedBy ?dg ; haorg:reviewsArtifact ?pr ; prov:generated ?d . ?d haorg:hasVerdict ?v .
+      FILTER(?v = haorg:APPROVED) } }
+  { SELECT DISTINCT ?pr ?dg WHERE { ?m haorg:decidesOn ?pr ; haorg:decidedBy ?dg ; haorg:hasVerdict ?mv . FILTER(?mv = haorg:MERGED) } }
+  FILTER NOT EXISTS { ?r2 haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h2 . ?h2 rdf:type haorg:HumanActor . FILTER(?h2 != ?dg) }
+}

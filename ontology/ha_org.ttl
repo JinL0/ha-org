@@ -1,0 +1,264 @@
+@prefix haorg:   <http://example.org/ha-org#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix sioc:    <http://rdfs.org/sioc/ns#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+#################################################################
+#  HA-ORG: Hybrid Agentic Organization Ontology (v1.1)
+#  A lightweight extension of W3C PROV-O and SIOC for software
+#  organizations in which humans delegate work to autonomous coding
+#  agents and govern it together with AI review agents
+#  (the Human - CodingAgent - ReviewAgent triad).
+#################################################################
+
+<http://example.org/ha-org> a owl:Ontology ;
+    dcterms:title "HA-ORG: Hybrid Agentic Organization Ontology"@en ;
+    dcterms:description "Provenance-aware model of delegation, agentic authorship, triadic (human / AI) review governance and organizational-knowledge feedback in hybrid human-AI software organizations."@en ;
+    owl:versionInfo "1.1" ;   # 1.1: HybridOrganization also a sioc:Community
+    owl:imports <http://www.w3.org/ns/prov-o#> , <http://rdfs.org/sioc/ns#> .
+
+#################################################################
+#  Classes: actors
+#################################################################
+
+haorg:HybridOrganization a owl:Class ;
+    rdfs:subClassOf prov:Organization , sioc:Space , sioc:Community ;
+    rdfs:label "Hybrid organization"@en ;
+    rdfs:comment "A software organization (here: a GitHub repository) whose work is produced by humans and autonomous agents."@en .
+
+haorg:HumanActor a owl:Class ;
+    rdfs:subClassOf prov:Person ;
+    rdfs:label "Human actor"@en ;
+    rdfs:comment "A human contributor, identified by a pseudonymised GitHub login."@en .
+
+haorg:AutonomousAgent a owl:Class ;
+    rdfs:subClassOf prov:SoftwareAgent ;
+    rdfs:label "Autonomous (LLM-based) agent"@en .
+
+haorg:CodingAgent a owl:Class ;
+    rdfs:subClassOf haorg:AutonomousAgent ;
+    rdfs:label "Coding agent"@en ;
+    rdfs:comment "An autonomous agent that authors code artifacts on behalf of a human delegator."@en .
+
+haorg:ReviewAgent a owl:Class ;
+    rdfs:subClassOf haorg:AutonomousAgent ;
+    rdfs:label "Review agent"@en ;
+    rdfs:comment "An autonomous agent acting in a governance role: it reviews or comments on artifacts it did not author."@en .
+
+haorg:AutomationBot a owl:Class ;
+    rdfs:subClassOf prov:SoftwareAgent ;
+    rdfs:label "Automation bot"@en ;
+    rdfs:comment "A non-LLM automation account (CI, deployment, coverage, dependency bots)."@en .
+
+haorg:HumanActor owl:disjointWith haorg:AutonomousAgent , haorg:AutomationBot .
+haorg:AutonomousAgent owl:disjointWith haorg:AutomationBot .
+# CodingAgent and ReviewAgent are intentionally NOT disjoint: one AI product may play both roles;
+# roles are assigned per act, not per account.
+
+#################################################################
+#  Classes: artifacts, activities, posts
+#################################################################
+
+haorg:AgenticArtifact a owl:Class ;
+    rdfs:subClassOf prov:Entity , sioc:Item ;
+    rdfs:label "Agentic artifact"@en ;
+    rdfs:comment "A change proposal (pull request) authored by a coding agent."@en ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty haorg:authoredByAgent ;
+                      owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass haorg:CodingAgent ] ,
+                    [ a owl:Restriction ; owl:onProperty haorg:belongsToOrg ;
+                      owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass haorg:HybridOrganization ] .
+
+haorg:DelegationAct a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Delegation act"@en ;
+    rdfs:comment "A human hands a task to a coding agent (assignment, prompt or session start)."@en .
+
+haorg:ReviewAct a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Review act"@en ;
+    rdfs:comment "One review submission by a human or a review agent."@en ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty haorg:reviewsArtifact ;
+                      owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ; owl:onClass haorg:AgenticArtifact ] ,
+                    [ a owl:Restriction ; owl:onProperty haorg:reviewedBy ; owl:cardinality "1"^^xsd:nonNegativeInteger ] ,
+                    [ a owl:Restriction ; owl:onProperty haorg:reviewedBy ;
+                      owl:allValuesFrom [ a owl:Class ; owl:unionOf ( haorg:HumanActor haorg:ReviewAgent ) ] ] .
+
+haorg:RevisionTurn a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "Revision turn"@en ;
+    rdfs:comment "A revision of an artifact after feedback was given on a specific code version."@en .
+
+haorg:GovernanceDecision a owl:Class ;
+    rdfs:subClassOf sioc:Post , prov:Entity ;
+    rdfs:label "Governance decision"@en ;
+    rdfs:comment "A posted verdict about an artifact: a review verdict or an integration (merge / close) decision."@en ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty haorg:hasVerdict ; owl:cardinality "1"^^xsd:nonNegativeInteger ] .
+
+haorg:IntegrationDecision a owl:Class ;
+    rdfs:subClassOf haorg:GovernanceDecision ;
+    rdfs:label "Integration decision"@en ;
+    rdfs:comment "The terminal merge or close-without-merge decision on an artifact."@en .
+
+haorg:SemanticFeedback a owl:Class ;
+    rdfs:subClassOf sioc:Post , prov:Entity ;
+    rdfs:label "Semantic feedback"@en ;
+    rdfs:comment "A review or discussion comment, annotated with the organizational knowledge type(s) it invokes."@en ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty haorg:feedbackBy ;
+                      owl:allValuesFrom [ a owl:Class ; owl:unionOf ( haorg:HumanActor haorg:ReviewAgent ) ] ] .
+
+haorg:KnowledgeType a owl:Class ;
+    rdfs:subClassOf skos:Concept ;
+    rdfs:label "Organizational knowledge type"@en .
+
+haorg:Verdict a owl:Class ;
+    rdfs:label "Verdict"@en ;
+    owl:equivalentClass [ a owl:Class ; owl:oneOf ( haorg:APPROVED haorg:CHANGES_REQUESTED haorg:COMMENTED
+                                                    haorg:DISMISSED haorg:MERGED haorg:CLOSED_UNMERGED haorg:OPEN ) ] .
+
+# Defined (documentation) classes; closed-world counterparts are evaluated by SPARQL CQs.
+haorg:HumanReviewedArtifact a owl:Class ;
+    rdfs:subClassOf haorg:AgenticArtifact ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( haorg:AgenticArtifact
+        [ a owl:Restriction ; owl:onProperty [ owl:inverseOf haorg:reviewsArtifact ] ;
+          owl:someValuesFrom [ a owl:Restriction ; owl:onProperty haorg:reviewedBy ; owl:someValuesFrom haorg:HumanActor ] ] ) ] .
+
+haorg:AIReviewedArtifact a owl:Class ;
+    rdfs:subClassOf haorg:AgenticArtifact ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( haorg:AgenticArtifact
+        [ a owl:Restriction ; owl:onProperty [ owl:inverseOf haorg:reviewsArtifact ] ;
+          owl:someValuesFrom [ a owl:Restriction ; owl:onProperty haorg:reviewedBy ; owl:someValuesFrom haorg:ReviewAgent ] ] ) ] .
+
+#################################################################
+#  Object properties
+#################################################################
+
+haorg:belongsToOrg a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf sioc:has_space ;
+    rdfs:domain haorg:AgenticArtifact ; rdfs:range haorg:HybridOrganization .
+
+haorg:hasDelegation a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasInfluencedBy ;
+    rdfs:domain haorg:AgenticArtifact ; rdfs:range haorg:DelegationAct .
+
+haorg:delegatedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasAttributedTo ;
+    rdfs:domain haorg:AgenticArtifact ; rdfs:range haorg:HumanActor ;
+    owl:propertyChainAxiom ( haorg:hasDelegation prov:wasAssociatedWith ) ;
+    rdfs:comment "The human who delegated the task that produced the artifact."@en .
+
+haorg:delegatesTo a owl:ObjectProperty ;
+    rdfs:domain haorg:DelegationAct ; rdfs:range haorg:CodingAgent ;
+    rdfs:comment "The coding agent that received the delegated task. Deliberately not a sub-property of prov:wasAssociatedWith, so the delegatedBy chain only reaches the human."@en .
+
+haorg:authoredByAgent a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:wasAttributedTo ;
+    rdfs:domain haorg:AgenticArtifact ; rdfs:range haorg:CodingAgent .
+
+haorg:reviewsArtifact a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:domain haorg:ReviewAct ; rdfs:range haorg:AgenticArtifact .
+
+haorg:reviewedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasAssociatedWith ;
+    rdfs:domain haorg:ReviewAct ; rdfs:range prov:Agent .
+
+haorg:hasVerdict a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain haorg:GovernanceDecision ; rdfs:range haorg:Verdict .
+
+haorg:hasIntegrationOutcome a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain haorg:AgenticArtifact ; rdfs:range haorg:Verdict .
+
+haorg:decidesOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf sioc:about ;
+    rdfs:domain haorg:IntegrationDecision ; rdfs:range haorg:AgenticArtifact .
+
+haorg:decidedBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasAttributedTo ;
+    rdfs:domain haorg:IntegrationDecision ; rdfs:range prov:Agent .
+
+haorg:feedbackOn a owl:ObjectProperty ;
+    rdfs:subPropertyOf sioc:about ;
+    rdfs:domain haorg:SemanticFeedback ; rdfs:range haorg:AgenticArtifact .
+
+haorg:feedbackBy a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasAttributedTo ;
+    rdfs:domain haorg:SemanticFeedback ; rdfs:range prov:Agent .
+
+haorg:partOfReview a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:wasGeneratedBy ;
+    rdfs:domain haorg:SemanticFeedback ; rdfs:range haorg:ReviewAct .
+
+haorg:groundedInKnowledgeType a owl:ObjectProperty ;
+    rdfs:domain haorg:SemanticFeedback ; rdfs:range haorg:KnowledgeType .
+
+haorg:triggersRevisionTurn a owl:ObjectProperty ;
+    rdfs:domain haorg:SemanticFeedback ; rdfs:range haorg:RevisionTurn ;
+    owl:inverseOf haorg:respondsTo .
+
+haorg:respondsTo a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:domain haorg:RevisionTurn ; rdfs:range haorg:SemanticFeedback .
+
+haorg:revises a owl:ObjectProperty ;
+    rdfs:subPropertyOf prov:used ;
+    rdfs:domain haorg:RevisionTurn ; rdfs:range haorg:AgenticArtifact .
+
+haorg:participatesIn a owl:ObjectProperty ;
+    rdfs:domain prov:Agent ; rdfs:range haorg:HybridOrganization .
+
+#################################################################
+#  Datatype properties
+#################################################################
+
+haorg:hasAgentFamily a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Agent family label used to group artifacts and governance acts."@en .
+
+haorg:hasTimestamp a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:range xsd:dateTime ;
+    rdfs:comment "Creation / submission time; for activities it corresponds to prov:startedAtTime, for entities to prov:generatedAtTime."@en .
+
+haorg:commitCount a owl:DatatypeProperty ; rdfs:domain haorg:AgenticArtifact ; rdfs:range xsd:integer .
+haorg:revisionVersion a owl:DatatypeProperty ; rdfs:domain haorg:RevisionTurn ; rdfs:range xsd:integer ;
+    rdfs:comment "1-based index of the code version on which feedback was given."@en .
+haorg:feedbackChannel a owl:DatatypeProperty ; rdfs:domain haorg:SemanticFeedback ; rdfs:range xsd:string ;
+    rdfs:comment "inline (diff-anchored review comment) or conversation (PR thread comment)."@en .
+haorg:stars a owl:DatatypeProperty ; rdfs:domain haorg:HybridOrganization ; rdfs:range xsd:integer .
+
+#################################################################
+#  Individuals: verdicts and the organizational-knowledge scheme
+#################################################################
+
+haorg:APPROVED a haorg:Verdict ; rdfs:label "approved"@en .
+haorg:CHANGES_REQUESTED a haorg:Verdict ; rdfs:label "changes requested"@en .
+haorg:COMMENTED a haorg:Verdict ; rdfs:label "commented"@en .
+haorg:DISMISSED a haorg:Verdict ; rdfs:label "dismissed"@en .
+haorg:MERGED a haorg:Verdict ; rdfs:label "merged"@en .
+haorg:CLOSED_UNMERGED a haorg:Verdict ; rdfs:label "closed without merge (rejected)"@en .
+haorg:OPEN a haorg:Verdict ; rdfs:label "open (no decision yet)"@en .
+haorg:APPROVED owl:differentFrom haorg:CHANGES_REQUESTED , haorg:COMMENTED , haorg:DISMISSED .
+haorg:MERGED owl:differentFrom haorg:CLOSED_UNMERGED , haorg:OPEN .
+
+haorg:OrganizationalKnowledgeScheme a skos:ConceptScheme ;
+    skos:prefLabel "Organizational knowledge types invoked in review feedback"@en .
+
+haorg:ArchitecturalConstraint a haorg:KnowledgeType ; skos:inScheme haorg:OrganizationalKnowledgeScheme ;
+    skos:notation "ARCH" ; skos:prefLabel "Architecture & design constraints"@en ;
+    skos:definition "Module boundaries, abstractions, API contracts, reuse of existing components, design simplicity."@en .
+haorg:OrganizationalConvention a haorg:KnowledgeType ; skos:inScheme haorg:OrganizationalKnowledgeScheme ;
+    skos:notation "CONV" ; skos:prefLabel "Organizational norms & conventions"@en ;
+    skos:definition "Naming, style and lint rules, documentation norms, repository guidelines, commit / PR policy, agent context files."@en .
+haorg:FunctionalCorrectness a haorg:KnowledgeType ; skos:inScheme haorg:OrganizationalKnowledgeScheme ;
+    skos:notation "CORR" ; skos:prefLabel "Functional correctness & edge cases"@en ;
+    skos:definition "Logic bugs, corner cases, error handling, domain invariants, unexpected behaviour."@en .
+haorg:SecurityDependencyGovernance a haorg:KnowledgeType ; skos:inScheme haorg:OrganizationalKnowledgeScheme ;
+    skos:notation "SEC" ; skos:prefLabel "Security, privacy & dependency governance"@en ;
+    skos:definition "Authentication, secrets, permissions, sanitisation, privacy, licences, dependency and lock-file changes."@en .
+haorg:TestingVerification a haorg:KnowledgeType ; skos:inScheme haorg:OrganizationalKnowledgeScheme ;
+    skos:notation "TEST" ; skos:prefLabel "Testing & verification / CI"@en ;
+    skos:definition "Missing or weak tests, assertions, flaky tests, CI / build / type-check semantics."@en .

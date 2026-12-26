@@ -1,0 +1,10 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?family ?layer (COUNT(?r) AS ?changesRequested) (COUNT(DISTINCT ?pr) AS ?artifacts) WHERE {
+  ?r haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?x ; prov:generated ?d . ?d haorg:hasVerdict ?v . ?x rdf:type ?cls .
+  ?pr haorg:hasAgentFamily ?family .
+  FILTER(?v = haorg:CHANGES_REQUESTED && ?cls IN (haorg:HumanActor, haorg:ReviewAgent))
+  BIND(IF(?cls = haorg:HumanActor, "human", "ai") AS ?layer)
+} GROUP BY ?family ?layer ORDER BY ?family ?layer

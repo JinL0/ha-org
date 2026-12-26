@@ -1,0 +1,12 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?family ?metric ?n WHERE {
+  { SELECT DISTINCT ?family ?metric (COUNT(?pr) AS ?n) WHERE { ?pr haorg:hasIntegrationOutcome haorg:MERGED ; haorg:hasAgentFamily ?family . BIND("merged" AS ?metric) } GROUP BY ?family ?metric }
+  UNION
+  { SELECT DISTINCT ?family ?metric (COUNT(?pr) AS ?n) WHERE {
+      { SELECT DISTINCT ?pr (COUNT(?r) AS ?c) WHERE { ?r haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h ; prov:generated ?d .
+          ?d haorg:hasVerdict ?v . ?h rdf:type ?t . FILTER(?v = haorg:CHANGES_REQUESTED && ?t = haorg:HumanActor) } GROUP BY ?pr }
+      ?pr haorg:hasAgentFamily ?family . FILTER(?c >= 2) BIND("artifacts2plusHumanCR" AS ?metric) } GROUP BY ?family ?metric }
+} ORDER BY ?family ?metric

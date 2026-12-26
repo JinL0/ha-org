@@ -1,0 +1,8 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?pr ?family ?org WHERE {
+  ?pr haorg:hasIntegrationOutcome haorg:MERGED ; haorg:hasAgentFamily ?family . ?pr haorg:belongsToOrg ?org .
+  FILTER NOT EXISTS { ?r1 haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h1 ; prov:generated ?d1 . ?h1 rdf:type ?t_h1 . FILTER(?t_h1 = haorg:HumanActor) ?d1 haorg:hasVerdict ?v_d1 . FILTER(?v_d1 = haorg:APPROVED) }
+} ORDER BY ?pr

@@ -1,0 +1,9 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?org ?reviewer ?n ?tot ((?n / ?tot) AS ?share) WHERE {
+  { SELECT DISTINCT ?org ?reviewer (COUNT(?r) AS ?n) WHERE { ?r haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?reviewer . ?reviewer rdf:type ?t_r . FILTER(?t_r = haorg:HumanActor) ?pr haorg:belongsToOrg ?org } GROUP BY ?org ?reviewer }
+  { SELECT DISTINCT ?org (COUNT(?r2) AS ?tot) WHERE { ?r2 haorg:reviewsArtifact ?pr2 ; haorg:reviewedBy ?x . ?x rdf:type ?t_r2 . FILTER(?t_r2 = haorg:HumanActor) ?pr2 haorg:belongsToOrg ?org } GROUP BY ?org }
+  FILTER(?n * 2 > ?tot)
+} ORDER BY DESC(?share) ?org

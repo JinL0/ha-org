@@ -1,0 +1,8 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?family (COUNT(?pr) AS ?delegatedHumanReviewed) (SUM(IF(?indep,1,0)) AS ?independentHumanReviewer) WHERE {
+  { SELECT DISTINCT ?pr ?family ?dg WHERE { ?pr haorg:delegatedBy ?dg ; haorg:hasAgentFamily ?family . ?r haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h . ?h rdf:type ?t_r . FILTER(?t_r = haorg:HumanActor) } }
+  BIND(EXISTS { ?r2 haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h2 . ?h2 rdf:type ?t_r2 . FILTER(?t_r2 = haorg:HumanActor) FILTER(?h2 != ?dg) } AS ?indep)
+} GROUP BY ?family ORDER BY ?family

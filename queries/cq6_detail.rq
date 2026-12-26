@@ -1,0 +1,8 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?family (COUNT(?pr) AS ?mergedDelegatedKnownMerger) (SUM(IF(?m = ?dg,1,0)) AS ?selfMerged) WHERE {
+  ?pr haorg:hasIntegrationOutcome haorg:MERGED ; haorg:delegatedBy ?dg ; haorg:hasAgentFamily ?family .
+  ?dec haorg:decidesOn ?pr ; haorg:decidedBy ?m .
+} GROUP BY ?family ORDER BY ?family

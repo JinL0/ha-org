@@ -1,0 +1,7 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?family (COUNT(?pr) AS ?artifacts) (SUM(IF(?hasD,1,0)) AS ?delegatorResolved) WHERE {
+  ?pr haorg:authoredByAgent ?ag ; haorg:hasAgentFamily ?family . BIND(EXISTS { ?pr haorg:delegatedBy ?x } AS ?hasD)
+} GROUP BY ?family ORDER BY ?family

@@ -1,0 +1,9 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?org ?layer (COUNT(?r) AS ?n) WHERE {
+  ?r haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?x . ?pr haorg:belongsToOrg ?org . ?x rdf:type ?cls .
+  FILTER(?cls IN (haorg:HumanActor, haorg:ReviewAgent))
+  BIND(IF(?cls = haorg:HumanActor, "human", "ai") AS ?layer)
+} GROUP BY ?org ?layer ORDER BY ?org ?layer

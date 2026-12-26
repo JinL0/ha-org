@@ -1,0 +1,12 @@
+PREFIX haorg: <http://example.org/ha-org#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX sioc: <http://rdfs.org/sioc/ns#>
+PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+SELECT ?family (COUNT(?pr) AS ?merged) (SUM(IF(?hApp,0,1)) AS ?noHumanApproval)
+  (SUM(IF(?hRev,0,1)) AS ?noHumanReview) (SUM(IF(?aiRev,1,0)) AS ?aiReviewed)
+  (SUM(IF(!?hRev && ?aiRev,1,0)) AS ?aiOnlyGovernance) WHERE {
+  ?pr haorg:hasIntegrationOutcome haorg:MERGED ; haorg:hasAgentFamily ?family .
+  BIND(EXISTS { ?r1 haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h1 ; prov:generated ?d1 . ?h1 rdf:type ?t_h1 . FILTER(?t_h1 = haorg:HumanActor) ?d1 haorg:hasVerdict ?v_d1 . FILTER(?v_d1 = haorg:APPROVED) } AS ?hApp)
+  BIND(EXISTS { ?r2 haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?h2 . ?h2 rdf:type ?t_r2 . FILTER(?t_r2 = haorg:HumanActor) } AS ?hRev)
+  BIND(EXISTS { ?r3 haorg:reviewsArtifact ?pr ; haorg:reviewedBy ?a3 . ?a3 rdf:type ?t_r3 . FILTER(?t_r3 = haorg:ReviewAgent) } AS ?aiRev)
+} GROUP BY ?family ORDER BY ?family
